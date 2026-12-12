@@ -1,0 +1,132 @@
+The files of a document can be copied to another chip, together with their signature, and [Passive Authentication](Passive-Authentication) would still succeed. A private key that never leaves the chip can't be copied. These two protocols prove that the chip has it; a document can have one of them, both or neither.
+
+The public key is in DG14 or DG15. It proves something only if Passive Authentication succeeded and covered that data group: otherwise a copy could bring a key of its own.
+
+## Chip Authentication
+
+```csharp
+using nMRTD.Protocol;
+
+static EACCAResult? DoChipAuthentication(PassportService service, byte[] dg14Bytes)
+{
+    var infos = new DG14File(new MemoryStream(dg14Bytes)).GetSecurityInfos();
+    ChipAuthenticationPublicKeyInfo? key = infos.OfType<ChipAuthenticationPublicKeyInfo>().FirstOrDefault();
+    if (key == null)
+    {
+        return null;
+    }
+
+    ChipAuthenticationInfo? info = infos.OfType<ChipAuthenticationInfo>()
+        .FirstOrDefault(i => Equals(i.GetKeyId(), key.GetKeyId()));
+
+    return service.DoEACCA(key.GetKeyId(), info?.GetObjectIdentifier(), key.GetObjectIdentifier(), key.GetSubjectPublicKey());
+}
+```
+
+`DoEACCA` agrees on new session keys with the chip, but its return is not yet the proof. A chip without the private key has other session keys, and that shows with the next command. So read a file afterwards:
+
+```csharp
+if (ReadFile(service, PassportService.EF_DG14) is { } dg14Bytes
+    && DoChipAuthentication(service, dg14Bytes) != null)
+{
+    service.GetInputStream(PassportService.EF_COM, PassportService.DefaultMaxBlocksize).Dispose();
+    Console.WriteLine("The chip is genuine.");
+}
+```
+
+If the keys are different, a `CardServiceException` is thrown. Choose a file that was not read before: `PassportService` keeps the beginning of the files it has read, and no command would be sent for them. For the same reason don't read EF.COM earlier, or use another file here. `shouldCheckMac` must be `true`.
+
+Keep the `EACCAResult` if [Terminal Authentication](Terminal-Authentication) follows.
+
+## Active Authentication
+
+The chip signs 8 random bytes with the private key of DG15. The library carries the challenge and the response, and the application verifies the signature:
+
+```csharp
+using System.Security.Cryptography;
+using Org.BouncyCastle.Crypto;
+
+static bool DoActiveAuthentication(PassportService service, AsymmetricKeyParameter publicKey, string? algorithm)
+{
+    byte[] challenge = RandomNumberGenerator.GetBytes(8);
+    byte[]? response = service.DoAA(publicKey, null, algorithm ?? "", challenge).GetResponse();
+    return response != null && IsResponseValid(publicKey, algorithm, challenge, response);
+}
+```
+
+With an RSA key the signature follows ISO/IEC 9796-2, and the hash is found by trying; with an elliptic curve key it is ECDSA, with the two numbers one after the other, and the hash is named in DG14:
+
+```csharp
+using nMRTD;
+using Org.BouncyCastle.Crypto.Digests;
+using Org.BouncyCastle.Crypto.Engines;
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Crypto.Signers;
+using Org.BouncyCastle.Security;
+
+static bool IsResponseValid(AsymmetricKeyParameter publicKey, string? algorithm, byte[] challenge, byte[] response)
+{
+    if (publicKey is ECPublicKeyParameters && algorithm != null)
+    {
+        string mnemonic = ActiveAuthenticationInfo.LookupMnemonicByOID(algorithm);
+        byte[] hash = DigestUtilities.CalculateDigest(Util.InferDigestAlgorithmFromSignatureAlgorithm(mnemonic), challenge);
+        int half = response.Length / 2;
+        var ecdsa = new ECDsaSigner();
+        ecdsa.Init(false, publicKey);
+        return ecdsa.VerifySignature(hash,
+            new Org.BouncyCastle.Math.BigInteger(1, response[..half]),
+            new Org.BouncyCastle.Math.BigInteger(1, response[half..]));
+    }
+
+    if (publicKey is RsaKeyParameters)
+    {
+        (IDigest Digest, bool IsImplicit)[] candidates =
+        [
+            (new Sha1Digest(), true), (new Sha1Digest(), false), (new Sha224Digest(), false),
+            (new Sha256Digest(), false), (new Sha384Digest(), false), (new Sha512Digest(), false),
+        ];
+        foreach (var (digest, isImplicit) in candidates)
+        {
+            try
+            {
+                var signer = new Iso9796d2Signer(new RsaEngine(), digest, isImplicit);
+                signer.Init(false, publicKey);
+                signer.UpdateWithRecoveredMessage(response);
+                signer.BlockUpdate(challenge, 0, challenge.Length);
+                if (signer.VerifySignature(response))
+                {
+                    return true;
+                }
+            }
+            catch (Exception e) when (e is InvalidCipherTextException or InvalidOperationException)
+            {
+                // Not this hash: try the next one.
+            }
+        }
+    }
+
+    return false;
+}
+```
+
+The algorithm for ECDSA comes from `ActiveAuthenticationInfo`:
+
+```csharp
+if (ReadFile(service, PassportService.EF_DG15) is { } dg15Bytes)
+{
+    AsymmetricKeyParameter publicKey = new DG15File(new MemoryStream(dg15Bytes)).GetPublicKey()!;
+    string? algorithm = ReadFile(service, PassportService.EF_DG14) is { } security
+        ? new DG14File(new MemoryStream(security)).GetSecurityInfos()
+            .OfType<ActiveAuthenticationInfo>().FirstOrDefault()?.GetSignatureAlgorithmOID()
+        : null;
+    Console.WriteLine(DoActiveAuthentication(service, publicKey, algorithm) ? "The chip is genuine." : "The check failed.");
+}
+```
+
+An elliptic curve key without an `ActiveAuthenticationInfo` doesn't say which hash it uses. Here that gives `false`, but the meaning is "can't be verified", not "copied".
+
+Do it last, after everything else has been read: a chip can end the session when it refuses the command.
+
+## Neither
+
+Many documents, above all the older ones, have neither DG14 with a key nor DG15. Then a copy can't be told from the original by the chip alone. To know that the files are missing, and have not been removed, look at the list in EF.SOD, which is signed.
