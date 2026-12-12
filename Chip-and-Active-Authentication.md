@@ -23,18 +23,19 @@ static EACCAResult? DoChipAuthentication(PassportService service, byte[] dg14Byt
 }
 ```
 
-`DoEACCA` agrees on new session keys with the chip, but its return is not yet the proof. A chip without the private key has other session keys, and that shows with the next command. So read a file afterwards:
+`DoEACCA` agrees on new session keys with the chip, but its return is not yet the proof. A chip without the private key has other session keys, and that shows with the next command. So read afterwards a file that has not been read yet; EF.COM is kept for this:
 
 ```csharp
 if (ReadFile(service, PassportService.EF_DG14) is { } dg14Bytes
     && DoChipAuthentication(service, dg14Bytes) != null)
 {
-    service.GetInputStream(PassportService.EF_COM, PassportService.DefaultMaxBlocksize).Dispose();
-    Console.WriteLine("The chip is genuine.");
+    using Stream proof = service.GetInputStream(PassportService.EF_COM, PassportService.DefaultMaxBlocksize);
+    var com = new COMFile(proof);
+    Console.WriteLine($"The chip is genuine. LDS {com.GetLDSVersion()}");
 }
 ```
 
-If the keys are different, a `CardServiceException` is thrown. Choose a file that was not read before: `PassportService` keeps the beginning of the files it has read, and no command would be sent for them. For the same reason don't read EF.COM earlier, or use another file here. `shouldCheckMac` must be `true`.
+If the keys are different, a `CardServiceException` is thrown. **A file already read proves nothing**: `PassportService` keeps what it has read, so no command would be sent, and a copy would pass. `shouldCheckMac` must be `true`.
 
 Keep the `EACCAResult` if [Terminal Authentication](Terminal-Authentication) follows.
 

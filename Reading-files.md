@@ -28,23 +28,15 @@ static byte[]? ReadFile(PassportService service, short fid)
 }
 ```
 
-It returns `null` for a file that the document doesn't have (`6A82`) or that can't be read without other rights (`6982`, for example DG3). Every other error must not be taken for an absent file: the document may have been moved, or somebody may be altering the exchange. An error in the middle of a file is an `IOException`, with the `CardServiceException` inside.
+It returns `null` for a file that the document doesn't have (`6A82`) or that can't be read without other rights (`6982`, for example DG3). Every other error must not be taken for an absent file: the document may have been moved, or somebody may be altering the exchange. If a document answers another status word for a file it doesn't have, add it to the list. An error in the middle of a file is an `IOException`, with the `CardServiceException` inside.
 
 Reading is slow compared with the rest: the face takes from one to several seconds.
 
 ## Which data groups there are
 
-EF.COM has the list, and EF.SOD has a hash for each:
+EF.SOD has a hash for each data group of the document, so it is also the list of them:
 
 ```csharp
-var com = new COMFile(new MemoryStream(ReadFile(service, PassportService.EF_COM)!));
-Console.WriteLine($"LDS {com.GetLDSVersion()}");
-
-foreach (int number in LDSFileUtil.GetDataGroupNumbers(com))
-{
-    Console.WriteLine($"DG{number}");
-}
-
 var files = new Dictionary<int, byte[]>();
 var sod = new SODFile(new MemoryStream(ReadFile(service, PassportService.EF_SOD)!));
 foreach (int number in LDSFileUtil.GetDataGroupNumbers(sod))
@@ -56,7 +48,7 @@ foreach (int number in LDSFileUtil.GetDataGroupNumbers(sod))
 }
 ```
 
-EF.COM is not signed: only the list in EF.SOD can be trusted.
+EF.COM has a list too, but it is not signed. Leave it for later: reading it is the proof of [Chip Authentication](Chip-and-Active-Authentication), and for that it must not have been read before.
 
 ## Parsing
 

@@ -50,7 +50,7 @@ class ConsoleApduListener : IApduListener
 
 Under secure messaging the event is a `WrappedApduEvent`, with the APDUs as they were before the encryption too. `PlainTextResponseApdu` is `null` when the response could not be decrypted.
 
-The listeners are called in the thread that reads the document, and the reading waits for them. An exception in an APDU listener doesn't stop it.
+The listeners are called in the thread that reads the document, and the reading waits for them. An exception in an APDU listener doesn't stop it; one in a log listener does, so handle it there.
 
 `RemoveLogListener` and `RemoveApduListener` undo the subscription.
 

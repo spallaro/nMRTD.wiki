@@ -50,7 +50,7 @@ So a verification needs both Passive Authentication, up to the certificate of th
 2. PACE, then select the application; or select it, then BAC.
 3. Read the data groups and EF.SOD.
 4. Passive Authentication, on the bytes read.
-5. Chip Authentication, then read a file again with the new keys.
+5. Chip Authentication, then read a file not read before, such as EF.COM, with the new keys.
 6. Terminal Authentication, with the certificates of an inspection system, and then DG3 and DG4.
 7. Active Authentication, last: if it fails, some chips end the session.
 

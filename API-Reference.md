@@ -1,8 +1,8 @@
 The main classes, with the members used most. Every public member has its XML documentation, which the editor shows; `?` marks what can be `null`.
 
-# nMRTD
+## nMRTD
 
-## Class PassportService
+### Class PassportService
 A session with a document. It is a `CardService`, and wraps another one.
 
 | Member | Type | Description |
@@ -28,39 +28,39 @@ A session with a document. It is a `CardService`, and wraps another one.
 | `EF_COM`, `EF_SOD`, `EF_DG1`...`EF_DG16`, `EF_CVCA` | The files of the application. |
 | `EF_CARD_ACCESS`, `EF_CARD_SECURITY`, `EF_ATR_INFO`, `EF_DIR` | The files of the master file. |
 
-## Class BacKey
+### Class BacKey
 | Member | Description |
 |--------|-------------|
 | `BacKey(string documentNumber, string dateOfBirth, string dateOfExpiry)` | The dates are `yyMMdd`. |
 | `BacKey(string documentNumber, DateTime dateOfBirth, DateTime dateOfExpiry)` | |
 
-## Class PaceKeySpec
+### Class PaceKeySpec
 | Member | Description |
 |--------|-------------|
 | `CreateMrzKey(IBacKeySpec mrz)` | From the MRZ. |
 | `CreateCanKey(string can)` | From the CAN. |
 | `CreatePinKey(string pin)`, `CreatePukKey(string puk)` | From the PIN or the PUK. |
 
-## Class CardServiceProtocolException
+### Class CardServiceProtocolException
 A `CardServiceException` with the `Step` at which a protocol (BAC, PACE, Chip, Terminal or Active Authentication) failed.
 
-# nMRTD.SmartCards
+## nMRTD.SmartCards
 
-## Static class PcscReaders
+### Static class PcscReaders
 | Member | Type | Description |
 |--------|------|-------------|
 | `List()` | `IReadOnlyList<string>` | The names of the connected readers. |
 | `WaitForCard(string? readerName = null, Action<ReaderWaitState>? onStateChanged = null, CancellationToken cancellationToken = default)` | `string` | Waits for a card, and returns the name of the reader. |
-| `WaitForCardMatching(Func<string, bool> readerFilter, ...)` | `string` | The same, on the readers that the filter accepts. |
+| `WaitForCardMatching(Func<string, bool>? readerFilter, ...)` | `string` | The same, on the readers that the filter accepts. |
 | `WaitForRemoval(string readerName, CancellationToken cancellationToken = default)` | | Waits until the card is taken away. |
 
-## Class PcscCardService
+### Class PcscCardService
 | Member | Type | Description |
 |--------|------|-------------|
 | `PcscCardService(string? readerName = null)` | | The card on a reader; `null` for the first one. |
 | `GetReaderNames()` | `string[]` | The names of the readers. |
 
-## Abstract class CardService
+### Abstract class CardService
 | Member | Type | Description |
 |--------|------|-------------|
 | `Open()`, `IsOpen`, `Close()` | | |
@@ -71,21 +71,21 @@ A `CardServiceException` with the `Step` at which a protocol (BAC, PACE, Chip, T
 
 See [Other channels and tests](Other-channels-and-tests).
 
-## Class CardServiceException
+### Class CardServiceException
 | Member | Type | Description |
 |--------|------|-------------|
 | `Sw` | `int` | The status word, or `SwNotSet`. |
 
-# nMRTD.Lds
+## nMRTD.Lds
 
-## Static class LDSFileUtil
+### Static class LDSFileUtil
 | Member | Type | Description |
 |--------|------|-------------|
 | `GetLDSFile(short fid, Stream inputStream)` | `AbstractLDSFile` | Parses a file with the class for its identifier. |
 | `GetDataGroupNumbers(SODFile? sodFile)`, `GetDataGroupNumbers(COMFile? comFile)` | `List<int>` | The data groups listed. |
 | `LookupFIDByDataGroupNumber(int number)` | `short` | `1` is `EF_DG1`, and so on. |
 
-## Class SODFile
+### Class SODFile
 | Member | Type | Description |
 |--------|------|-------------|
 | `GetDataGroupHashes()` | `SortedDictionary<int, byte[]>` | The hashes, by data group number. |
@@ -98,7 +98,7 @@ See [Other channels and tests](Other-channels-and-tests).
 
 See [Passive Authentication](Passive-Authentication).
 
-## Other files
+### Other files
 | Class | Members |
 |-------|---------|
 | `CardAccessFile` | `GetSecurityInfos()` |
@@ -107,12 +107,12 @@ See [Passive Authentication](Passive-Authentication).
 | `EFDIRFile` | `GetApplicationIdentifiers()`, `HasApplication(byte[] aid)` |
 | `CVCAFile` | `GetCAReference()`, `GetAltCAReference()` |
 
-## Static class PaceParameters
+### Static class PaceParameters
 | Member | Type | Description |
 |--------|------|-------------|
 | `Resolve(PACEInfo paceInfo, IEnumerable<SecurityInfo> securityInfos)` | `object` | The domain parameters for `DoPace`. |
 
-## Interface ImageInfo
+### Interface ImageInfo
 | Member | Type | Description |
 |--------|------|-------------|
 | `GetMimeType()` | `string?` | |
@@ -120,7 +120,7 @@ See [Passive Authentication](Passive-Authentication).
 | `GetImageLength()` | `int` | In bytes. |
 | `GetImageInputStream()` | `Stream` | The image, as it is in the document. |
 
-# nMRTD.Lds.Icao
+## nMRTD.Lds.Icao
 
 Each class has a constructor that takes a `Stream`, and `GetEncoded()`.
 
@@ -139,7 +139,7 @@ Each class has a constructor that takes a `Stream`, and `GetEncoded()`.
 | `DG16File` | `GetPersons()` |
 | `MRZInfo` | See [The MRZ](The-MRZ). |
 
-# nMRTD.Protocol
+## nMRTD.Protocol
 
 | Class | Members |
 |-------|---------|
@@ -149,7 +149,7 @@ Each class has a constructor that takes a `Stream`, and `GetEncoded()`.
 | `AAResult` | `GetChallenge()`, `GetResponse()` |
 | `TerminalKeySigner` | Delegate: signs for Terminal Authentication with a key held elsewhere. |
 
-# nMRTD.Cert
+## nMRTD.Cert
 
 | Class | Members |
 |-------|---------|
@@ -157,7 +157,7 @@ Each class has a constructor that takes a `Stream`, and `GetEncoded()`.
 | `CVCPrincipal` | `Name`, `CountryCode`, `Mnemonic`, `SeqNumber` |
 | `CVCertificateBuilder` | `CreateCertificate(...)` |
 
-# nMRTD.Logging
+## nMRTD.Logging
 
 | Type | Members |
 |------|---------|
