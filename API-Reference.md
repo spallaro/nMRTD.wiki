@@ -173,7 +173,7 @@ Not in the versions up to 0.10.1.
 | Type | Members |
 |------|---------|
 | `PassiveAuthentication` | `Verify(SODFile sod, IReadOnlyDictionary<int, byte[]> dataGroups, CscaTrustStore? trustStore)` |
-| `PassiveAuthenticationResult` | `IsAuthentic`, `DataGroups`, `DataGroupsNotGiven`, `Signature`, `DocumentSigner`, `DocumentSignerStatus`, `Csca`, `Revocation`, `IsDataGroupSigned(int number)` |
+| `PassiveAuthenticationResult` | `IsAuthentic`, `DataGroups`, `DataGroupsNotGiven`, `Signature`, `DocumentSigner`, `DocumentSignerStatus`, `Csca`, `Revocation`, `IssuingState`, `IssuingStateStatus`, `IsDataGroupSigned(int number)` |
 | `CscaTrustStore` | `Load(string path)`, `CscaTrustStore(IEnumerable<X509Certificate> certificates, IEnumerable<X509Crl>? crls)`, `Certificates`, `Crls`, `Warnings`, `ReadMasterList(...)`, `CheckDocumentSigner(...)`, `CheckRevocation(...)` |
 | `ChipAuthentication` | `Perform(PassportService service, DG14File? dg14)`, `SelectKey(...)` |
 | `ChipAuthenticationResult` | `Status`, `PublicKeyInfo`, `ProtocolInfo`, `Error`, `Agreement` |

@@ -14,7 +14,7 @@ PassiveAuthenticationResult result = PassiveAuthentication.Verify(sod, files, tr
 Console.WriteLine(result.IsAuthentic ? "The data is authentic." : "The data is NOT authentic.");
 ```
 
-`IsAuthentic` is `true` only if every data group given has the hash in EF.SOD, the signature is valid, and the certificate was issued by a trusted CSCA and is not revoked. Without trusted certificates it is always `false`. The result says how each step went:
+`IsAuthentic` is `true` only if every data group given has the hash in EF.SOD, the signature is valid, and the certificate was issued by a trusted CSCA and is not revoked, and that CSCA is of the state that DG1 says issued the document. Without trusted certificates it is always `false`. The result says how each step went:
 
 | Member | Description |
 |--------|-------------|
@@ -23,6 +23,7 @@ Console.WriteLine(result.IsAuthentic ? "The data is authentic." : "The data is N
 | `Signature`, `SignatureAlgorithm`, `SignatureDetail` | The signature of EF.SOD. |
 | `DocumentSigner`, `DocumentSignerStatus`, `Csca` | The certificate that signed, and the one that issued it. |
 | `Revocation`, `RevocationDetail` | `NoCrl` and `CrlInvalid` don't make `IsAuthentic` false: decide if you accept them. |
+| `IssuingState`, `IssuingStateStatus` | The state in DG1, and whether it is the country of the CSCA: otherwise a trusted country could sign documents of another one. `NotVerifiable` if the code is not a known one. Give DG1, or it is not checked. |
 | `IsDataGroupSigned(int number)` | Whether the signature covers a data group: see [Chip and Active Authentication](Chip-and-Active-Authentication). |
 
 A false document gives a result, not an exception. `Warnings` of `CscaTrustStore` has the files that could not be read.
@@ -134,8 +135,9 @@ A country has several CSCA certificates with the same name, one for each key it 
 
 The CSCA certificates are published by the countries, or collected in master lists, such as the one of the ICAO. Nothing in the document can replace them. Get them from a source you trust, and keep them up to date.
 
-Two more things to consider:
+Three more things to consider:
 
+* **Country.** If you trust several countries, compare the one of the CSCA (`C=`) with the issuing state in DG1.
 * **Dates.** A Document Signer certificate is used for some months, and the documents last for years. What matters is that it was valid when the document was issued, not today.
 * **Revocation.** Countries also publish a list of revoked certificates (CRL).
 
