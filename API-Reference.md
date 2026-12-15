@@ -165,3 +165,19 @@ Each class has a constructor that takes a `Stream`, and `GetEncoded()`.
 | `DelegateLogListener` | `DelegateLogListener(Action<LogEvent> handler)` |
 | `LogEvent` | `Timestamp`, `Level`, `Category`, `Message`, `Exception` |
 | `LogLevel` | `Trace`, `Debug`, `Information`, `Warning`, `Error` |
+
+## nMRTD.Verification
+
+Not in the versions up to 0.10.1.
+
+| Type | Members |
+|------|---------|
+| `PassiveAuthentication` | `Verify(SODFile sod, IReadOnlyDictionary<int, byte[]> dataGroups, CscaTrustStore? trustStore)` |
+| `PassiveAuthenticationResult` | `IsAuthentic`, `DataGroups`, `DataGroupsNotGiven`, `Signature`, `DocumentSigner`, `DocumentSignerStatus`, `Csca`, `Revocation`, `IsDataGroupSigned(int number)` |
+| `CscaTrustStore` | `Load(string path)`, `CscaTrustStore(IEnumerable<X509Certificate> certificates, IEnumerable<X509Crl>? crls)`, `Certificates`, `Crls`, `Warnings`, `ReadMasterList(...)`, `CheckDocumentSigner(...)`, `CheckRevocation(...)` |
+| `ChipAuthentication` | `Perform(PassportService service, DG14File? dg14)`, `SelectKey(...)` |
+| `ChipAuthenticationResult` | `Status`, `PublicKeyInfo`, `ProtocolInfo`, `Error`, `Agreement` |
+| `ActiveAuthentication` | `Perform(PassportService service, DG15File? dg15, DG14File? dg14)`, `Verify(...)` |
+| `ActiveAuthenticationResult` | `Status`, `Algorithm`, `Error` |
+
+See [Passive Authentication](Passive-Authentication) and [Chip and Active Authentication](Chip-and-Active-Authentication).

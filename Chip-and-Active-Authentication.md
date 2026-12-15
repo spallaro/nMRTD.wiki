@@ -2,6 +2,37 @@ The files of a document can be copied to another chip, together with their signa
 
 The public key is in DG14 or DG15. It proves something only if Passive Authentication succeeded and covered that data group: otherwise a copy could bring a key of its own.
 
+## With nMRTD.Verification
+
+`passive` is the result of [Passive Authentication](Passive-Authentication):
+
+```csharp
+using nMRTD.Verification;
+
+DG14File? dg14 = files.TryGetValue(14, out byte[]? bytes14) ? new DG14File(new MemoryStream(bytes14)) : null;
+DG15File? dg15 = files.TryGetValue(15, out byte[]? bytes15) ? new DG15File(new MemoryStream(bytes15)) : null;
+
+ChipAuthenticationResult chip = ChipAuthentication.Perform(service, dg14);
+Console.WriteLine($"Chip Authentication: {chip.Status}, with a signed key: {passive.IsDataGroupSigned(14)}");
+
+if (chip.Status != ChipProofStatus.Failed)
+{
+    ActiveAuthenticationResult active = ActiveAuthentication.Perform(service, dg15, dg14);
+    Console.WriteLine($"Active Authentication: {active.Status}, with a signed key: {passive.IsDataGroupSigned(15)}");
+}
+```
+
+| Status | Meaning |
+|--------|---------|
+| `Succeeded` | The chip has the private key. It is the original only if the key is signed and the document is authentic. |
+| `Failed` | It didn't prove it: it may be a copy. `Error` has the reason, if there is one; a bad contact can be the cause too, so try again. |
+| `NotAvailable` | The document doesn't have the protocol. |
+| `NotVerifiable` | The answer can't be checked. For Chip Authentication, `shouldCheckMac` was `false`. |
+
+If the document is taken away, a `CardServiceException` is thrown. After a failed Chip Authentication nothing more can be read. `Agreement` is for [Terminal Authentication](Terminal-Authentication), if it follows.
+
+The rest of this page shows how it is done, also for the versions up to 0.10.1, which don't have `nMRTD.Verification`.
+
 ## Chip Authentication
 
 ```csharp
@@ -41,7 +72,7 @@ Keep the `EACCAResult` if [Terminal Authentication](Terminal-Authentication) fol
 
 ## Active Authentication
 
-The chip signs 8 random bytes with the private key of DG15. The library carries the challenge and the response, and the application verifies the signature:
+The chip signs 8 random bytes with the private key of DG15. `DoAA` carries the challenge and the response; the signature is to be verified:
 
 ```csharp
 using System.Security.Cryptography;

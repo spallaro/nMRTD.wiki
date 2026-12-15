@@ -4,11 +4,32 @@ Passive Authentication checks that the data was signed by the state that issued 
 2. the signature of EF.SOD is valid, with the Document Signer certificate inside it;
 3. that certificate was issued by the country (CSCA), and you trust the CSCA certificate.
 
-The library gives the parts of EF.SOD; the decision, and the certificates to trust, belong to the application. The examples use Bouncy Castle, which comes with the package.
+`nMRTD.Verification` runs them. The certificates to trust belong to the application: none is included. `files` is the dictionary of [Reading files](Reading-files), with the bytes of each data group by number:
+
+```csharp
+using nMRTD.Verification;
+
+CscaTrustStore trusted = CscaTrustStore.Load("csca"); // a folder of certificates, master lists and CRLs
+PassiveAuthenticationResult result = PassiveAuthentication.Verify(sod, files, trusted);
+Console.WriteLine(result.IsAuthentic ? "The data is authentic." : "The data is NOT authentic.");
+```
+
+`IsAuthentic` is `true` only if every data group given has the hash in EF.SOD, the signature is valid, and the certificate was issued by a trusted CSCA and is not revoked. Without trusted certificates it is always `false`. The result says how each step went:
+
+| Member | Description |
+|--------|-------------|
+| `DataGroups` | For each data group: `Match`, `Mismatch`, `NotInSod` or `NotVerifiable`. |
+| `DataGroupsNotGiven` | Those with a hash in EF.SOD that were not given. Only DG3 and DG4 are expected here. If DG14 or DG15 is, the chip may be a copy that hides them. |
+| `Signature`, `SignatureAlgorithm`, `SignatureDetail` | The signature of EF.SOD. |
+| `DocumentSigner`, `DocumentSignerStatus`, `Csca` | The certificate that signed, and the one that issued it. |
+| `Revocation`, `RevocationDetail` | `NoCrl` and `CrlInvalid` don't make `IsAuthentic` false: decide if you accept them. |
+| `IsDataGroupSigned(int number)` | Whether the signature covers a data group: see [Chip and Active Authentication](Chip-and-Active-Authentication). |
+
+A false document gives a result, not an exception. `Warnings` of `CscaTrustStore` has the files that could not be read.
+
+The rest of this page shows the same steps one by one, with Bouncy Castle, which comes with the package. They are useful to understand them, or with the versions up to 0.10.1, which don't have `nMRTD.Verification`.
 
 ## 1. The hashes
-
-`files` is the dictionary of [Reading files](Reading-files), with the bytes of each data group by number:
 
 ```csharp
 using System.Security.Cryptography;
@@ -118,7 +139,7 @@ Two more things to consider:
 * **Dates.** A Document Signer certificate is used for some months, and the documents last for years. What matters is that it was valid when the document was issued, not today.
 * **Revocation.** Countries also publish a list of revoked certificates (CRL).
 
-[`CscaTrustStore.cs`](https://github.com/spallaro/nMRTD/blob/main/nMRTD.Cli/CscaTrustStore.cs), in the command-line tool, loads certificates, master lists and CRLs, and checks all this.
+`CscaTrustStore` loads certificates, master lists and CRLs, and checks all this.
 
 ## All together
 
