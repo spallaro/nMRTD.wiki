@@ -139,7 +139,7 @@ Three more things to consider:
 
 * **Country.** If you trust several countries, compare the one of the CSCA (`C=`) with the issuing state in DG1.
 * **Dates.** A Document Signer certificate is used for some months, and the documents last for years. What matters is that it was valid when the document was issued, not today.
-* **Revocation.** Countries also publish a list of revoked certificates (CRL).
+* **Revocation.** Countries also publish a list of revoked certificates (CRL). If the CSCA has changed name, the list issued under the new name also covers the certificates of the old one. The proof that it is the same CSCA is in the link certificates between the two names: put them in the folder too, with the CSCA certificate of the new name, or the result is `NoCrl`. The versions up to 0.11.0 always give `NoCrl` in this case.
 
 `CscaTrustStore` loads certificates, master lists and CRLs, and checks all this.
 

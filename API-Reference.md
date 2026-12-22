@@ -177,6 +177,8 @@ Not in the versions up to 0.10.1.
 | `CscaTrustStore` | `Load(string path)`, `CscaTrustStore(IEnumerable<X509Certificate> certificates, IEnumerable<X509Crl>? crls)`, `Certificates`, `Crls`, `Warnings`, `ReadMasterList(...)`, `CheckDocumentSigner(...)`, `CheckRevocation(...)` |
 | `ChipAuthentication` | `Perform(PassportService service, DG14File? dg14)`, `SelectKey(...)` |
 | `ChipAuthenticationResult` | `Status`, `PublicKeyInfo`, `ProtocolInfo`, `Error`, `Agreement` |
+| `PaceChipAuthentication` | `Verify(PACEResult pace, byte[]? cardSecurity, CscaTrustStore? trustStore)`; not in the versions up to 0.11.0 |
+| `PaceChipAuthenticationResult` | `IsChipOf(PassiveAuthenticationResult document)`, `CompareCountry(...)`, `Status`, `PublicKeyInfo`, `Error`, `Signature`, `DocumentSigner`, `DocumentSignerStatus`, `Csca`, `Revocation` |
 | `ActiveAuthentication` | `Perform(PassportService service, DG15File? dg15, DG14File? dg14)`, `Verify(...)` |
 | `ActiveAuthenticationResult` | `Status`, `Algorithm`, `Error` |
 

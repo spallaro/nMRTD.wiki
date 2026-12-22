@@ -87,4 +87,4 @@ Start again with a new `PassportService` after a failure. Chips slow down, or st
 
 `DoPace` returns a `PACEResult` and `DoBAC` a `BACResult`. The one to keep is the `PACEResult`, which [Terminal Authentication](Terminal-Authentication) needs. It also says what was used: `MappingType`, `AgreementAlg`, `CipherAlg`, `DigestAlg`, `KeyLength`.
 
-With the PACE Chip Authentication Mapping the result is a `PACECAMResult`, whose `GetChipAuthenticationData` is the proof given by the chip. The library doesn't check it against EF.CardSecurity; use [Chip Authentication](Chip-and-Active-Authentication) where the document has it.
+With the PACE Chip Authentication Mapping the result is a `PACECAMResult`, whose `GetChipAuthenticationData` is the proof given by the chip. `PaceChipAuthentication` checks it against EF.CardSecurity, which must be read before `SendSelectApplet`: see [Chip and Active Authentication](Chip-and-Active-Authentication). A document with this mapping also offers another one, and can list it first: choose the `PACEInfo` you want.

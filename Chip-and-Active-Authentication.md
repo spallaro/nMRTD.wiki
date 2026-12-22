@@ -31,6 +31,22 @@ if (chip.Status != ChipProofStatus.Failed)
 
 If the document is taken away, a `CardServiceException` is thrown. After a failed Chip Authentication nothing more can be read. `Agreement` is for [Terminal Authentication](Terminal-Authentication), if it follows.
 
+### PACE with Chip Authentication Mapping
+
+With this mapping the proof comes during PACE, and the public key is in EF.CardSecurity, a signed file outside the passport application. Not in the versions up to 0.11.0. Read the file after PACE and before `SendSelectApplet`:
+
+```csharp
+static PaceChipAuthenticationResult AuthenticateWithPace(PassportService service, IAccessKeySpec key, PACEInfo info, object parameters, CscaTrustStore trusted)
+{
+    PACEResult pace = service.DoPace(key, info.GetObjectIdentifier(), parameters, info.GetParameterId());
+    byte[]? cardSecurity = pace is PACECAMResult ? service.ReadMasterFileBytes(PassportService.EF_CARD_SECURITY) : null;
+    service.SendSelectApplet(true);
+    return PaceChipAuthentication.Verify(pace, cardSecurity, trusted);
+}
+```
+
+`Status` has the same values as above; it is `NotAvailable` with another mapping. `Succeeded` alone proves nothing, because anybody can write an EF.CardSecurity with a key of their own. When Passive Authentication is done, `IsChipOf(passive)` is the answer: the document is authentic, the chip has the key, and who signed EF.CardSecurity is trusted, not revoked and of the same country.
+
 The rest of this page shows how it is done, also for the versions up to 0.10.1, which don't have `nMRTD.Verification`.
 
 ## Chip Authentication
