@@ -33,7 +33,7 @@ It is also an example of a complete use of the library: the reading is in [`Docu
 | `-10` to `-12` | No reader, no card, or the wait was stopped. |
 | `-20` to `-22` | Access control: no PACE, PACE failed, BAC failed. |
 | `-30`, `-31` | An error while reading. |
-| `-40` to `-46` | The document was read, but a check failed: a hash, the signature, the CSCA, Chip or Active Authentication, a revoked certificate. |
+| `-40` to `-48` | The document was read, but a check failed: a hash, the signature, the CSCA, Chip or Active Authentication, a revoked certificate, a CSCA of another country, or a check that could not be completed. |
 
 On Linux and macOS the shell sees 256 plus the code: `-40` is `216`.
 
